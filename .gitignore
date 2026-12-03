@@ -127,3 +127,6 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Salida de collectstatic (se genera en el servidor)
+/static/
