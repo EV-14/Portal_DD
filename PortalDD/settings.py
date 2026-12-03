@@ -12,38 +12,47 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
+# Deployment checklist: https://docs.djangoproject.com/en/stable/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'eiib@@4h59jb9z($0inyk^tlx$_zq#vamn%%ya1%w2vuin^*f-'
+# DEBUG solo se activa de forma explícita (por ejemplo en local):
+#   DJANGO_DEBUG=True python manage.py runserver
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# La clave secreta se lee de una variable de entorno; nunca debe estar en el repositorio.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-solo-para-desarrollo-local'
+    else:
+        raise ImproperlyConfigured(
+            'Define la variable de entorno DJANGO_SECRET_KEY (obligatoria con DEBUG desactivado).'
+        )
+
 ####################################################################
 ALLOWED_HOSTS = ['127.0.0.1','localhost','depressiondetect.pythonanywhere.com']
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-SECURE_HSTS_SECONDS = 31536000
-
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-
-SESSION_COOKIE_SECURE = True
-
-SECURE_HSTS_PRELOAD = True
-
-CSRF_COOKIE_SECURE = True
-
-SECURE_SSL_REDIRECT = True
-
-SECURE_BROWSER_XSS_FILTER = True
-
 X_FRAME_OPTIONS = 'DENY'
+
+# HTTPS obligatorio solo fuera de desarrollo: runserver no sirve HTTPS.
+SECURE_SSL_REDIRECT = not DEBUG
+
+SESSION_COOKIE_SECURE = not DEBUG
+
+CSRF_COOKIE_SECURE = not DEBUG
+
+SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+
+SECURE_HSTS_PRELOAD = not DEBUG
 ###################################################################
 
 # Application definition
@@ -129,9 +138,11 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_L10N = True
-
 USE_TZ = True
+
+
+# Tipo de clave primaria por defecto (se mantiene AutoField para no generar migraciones)
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 
 # Static files (CSS, JavaScript, Images)
